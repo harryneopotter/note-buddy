@@ -1,0 +1,10 @@
+[Unit]
+Description=CTAE Temp File Cleanup
+After=network.target
+
+[Service]
+Type=oneshot
+User=ryzen
+WorkingDirectory=/home/ryzen/llama/audio-app
+EnvironmentFile=/home/ryzen/llama/audio-app/.env
+ExecStart=/home/ryzen/llama/audio-app/venv/bin/python /home/ryzen/llama/audio-app/src/bin/cleanup.py

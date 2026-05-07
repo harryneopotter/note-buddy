@@ -1,0 +1,18 @@
+[Unit]
+Description=CTAE API Server (Tailscale)
+After=network.target redis.service ollama.service
+Wants=redis.service ollama.service
+
+[Service]
+Type=simple
+User=ryzen
+WorkingDirectory=/home/ryzen/llama/audio-app
+EnvironmentFile=/home/ryzen/llama/audio-app/.env
+ExecStart=/home/ryzen/llama/audio-app/venv/bin/uvicorn src.main:app --host ${TAILSCALE_IP} --port 8000
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

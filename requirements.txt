@@ -1,0 +1,13 @@
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.6
+whisperx>=3.0.0
+torch>=2.0.0  # CPU version — no CUDA
+ollama>=0.3.0
+rq>=1.16.0
+redis>=5.0.0
+pydantic>=2.0
+python-dotenv>=1.0.0
+httpx>=0.25.0
+pytest>=7.4.0
+pytest-asyncio>=0.21.0

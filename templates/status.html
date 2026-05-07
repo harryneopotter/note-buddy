@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Job Status — CTAE{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Check Job Status</h1>
+    <form id="status-form">
+        <div class="form-group">
+            <label for="job-id">Job ID</label>
+            <input type="text" id="job-id" placeholder="Enter job ID" style="width:100%;padding:0.5rem;">
+        </div>
+        <button type="submit">Check Status</button>
+    </form>
+</div>
+
+<div id="result" style="display:none;">
+    <div class="card">
+        <h2>Status: <span id="status-value"></span></h2>
+        <div id="result-details"></div>
+        <div id="result-link"></div>
+    </div>
+</div>
+
+<div id="error" class="error" style="display:none;"></div>
+
+{% endblock %}
+
+{% block head %}
+<script>
+const form = document.getElementById('status-form');
+const resultDiv = document.getElementById('result');
+const errorDiv = document.getElementById('error');
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const jobId = document.getElementById('job-id').value.trim();
+    if (!jobId) return;
+
+    resultDiv.style.display = 'none';
+    errorDiv.style.display = 'none';
+
+    try {
+        const resp = await fetch(`/api/v1/status/${jobId}`);
+        const data = await resp.json();
+
+        if (resp.status === 404) {
+            errorDiv.textContent = 'Job not found';
+            errorDiv.style.display = 'block';
+            return;
+        }
+
+        document.getElementById('status-value').textContent = data.status;
+        document.getElementById('result-link').innerHTML =
+            data.status === 'completed'
+                ? `<a href="/result/${jobId}">View full results →</a>`
+                : `<a href="/status">Check again →</a>`;
+        resultDiv.style.display = 'block';
+
+        if (data.status !== 'completed') {
+            setTimeout(() => location.reload(), 3000);
+        }
+    } catch (err) {
+        errorDiv.textContent = err.message;
+        errorDiv.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

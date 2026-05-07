@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Results — CTAE{% endblock %}
+
+{% block content %}
+<div class="result-page">
+    <div class="card animate-in">
+        <div class="result-header">
+            <div>
+                <h1>Transcription Results</h1>
+                <p class="text-muted mono" style="font-size: 0.75rem; margin-top: 4px;">Job ID: <span id="job-id"></span></p>
+            </div>
+            <span id="job-status-badge" class="job-status" style="display:none;"></span>
+        </div>
+    </div>
+
+    <div id="results-content" style="display:none;">
+        <div class="card animate-in animate-in-delay-1">
+            <h2 class="section-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                    <polyline points="10 9 9 9 8 9"/>
+                </svg>
+                Summary
+            </h2>
+            <p id="summary" class="summary-text"></p>
+        </div>
+
+        <div class="card animate-in animate-in-delay-2">
+            <div class="transcript-panel-header" id="transcript-toggle" style="cursor:pointer;">
+                <h2 class="section-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    Transcript
+                </h2>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="chevron"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div id="transcript" class="transcript-body" style="display:none;"></div>
+        </div>
+
+        <div class="card animate-in animate-in-delay-3">
+            <h2 class="section-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 11 12 14 22 4"/>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+                Action Items
+            </h2>
+            <ul id="action-items" class="action-list"></ul>
+        </div>
+
+        <div class="card animate-in animate-in-delay-4">
+            <h2 class="section-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                Calendar Events
+            </h2>
+            <ul id="calendar-events" class="action-list"></ul>
+        </div>
+
+        <div class="card card-review-cta animate-in animate-in-delay-5" id="review-cta-card" style="display:none;">
+            <div class="cta-content">
+                <div>
+                    <h3 style="margin-bottom: 4px;">Ready to Review Actions?</h3>
+                    <p class="text-muted" style="font-size: 0.875rem;">Approve, deny, or set rules for extracted action items.</p>
+                </div>
+                <a href="#" id="review-actions-btn" class="btn btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 11 12 14 22 4"/>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                    Review Actions
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div id="error" class="card message message-error" style="display:none;"></div>
+
+    <div id="pending" class="card animate-in" style="display:none;">
+        <div class="pending-state">
+            <div class="spinner"></div>
+            <div>
+                <h3 id="pending-title">Processing...</h3>
+                <p class="text-muted" id="pending-detail"></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<style>
+.result-page { max-width: 800px; margin: 0 auto; }
+
+.result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.result-header h1 { margin: 0; font-size: 1.5rem; }
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: var(--space-md);
+}
+
+.summary-text {
+    color: var(--text-secondary);
+    line-height: 1.7;
+    font-size: 0.9375rem;
+}
+
+.transcript-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.transcript-panel-header .chevron {
+    transition: transform var(--transition-fast);
+}
+
+.transcript-panel-header.open .chevron {
+    transform: rotate(180deg);
+}
+
+.transcript-body {
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.transcript-body p {
+    margin-bottom: var(--space-md);
+    line-height: 1.6;
+    font-size: 0.875rem;
+}
+
+.transcript-body strong {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.action-list {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.action-list li {
+    padding: var(--space-sm) var(--space-md);
+    background: var(--bg-elevated);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.action-list li::before {
+    content: '•';
+    color: var(--color-task);
+    font-weight: 700;
+}
+
+.card-review-cta {
+    background: linear-gradient(135deg, var(--bg-surface) 0%, rgba(59,130,246,0.05) 100%);
+    border-color: rgba(59,130,246,0.2);
+}
+
+.cta-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg);
+}
+
+.pending-state {
+    display: flex;
+    align-items: center;
+    gap: var(--space-lg);
+    padding: var(--space-md);
+}
+
+.spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--border-default);
+    border-top-color: var(--color-email);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.pending-state h3 { margin: 0 0 4px; font-size: 1rem; }
+.pending-state p { margin: 0; font-size: 0.875rem; }
+</style>
+<script>
+const path = window.location.pathname;
+const jobId = path.split('/result/')[1];
+if (!jobId) throw new Error("No job ID");
+
+document.getElementById('job-id').textContent = jobId;
+document.getElementById('review-actions-btn').href = `/actions/${jobId}`;
+
+async function loadResult() {
+    try {
+        const resp = await fetch(`/api/v1/result/${jobId}`);
+        const data = await resp.json();
+
+        if (resp.status === 202) {
+            document.getElementById('pending').style.display = 'block';
+            document.getElementById('pending-title').textContent = 'Job is queued';
+            document.getElementById('pending-detail').textContent = data.detail;
+            setTimeout(() => location.reload(), 3000);
+            return;
+        }
+
+        if (resp.status === 500) {
+            document.getElementById('error').textContent = data.detail;
+            document.getElementById('error').style.display = 'flex';
+            return;
+        }
+
+        const statusBadge = document.getElementById('job-status-badge');
+        statusBadge.style.display = 'inline-flex';
+        statusBadge.className = `job-status ${data.job.status}`;
+        statusBadge.textContent = data.job.status;
+
+        document.getElementById('summary').textContent = data.analysis.summary;
+
+        const transcriptDiv = document.getElementById('transcript');
+        for (const seg of data.transcript.segments) {
+            transcriptDiv.innerHTML += `<p><strong>${seg.speaker}:</strong> ${seg.text}</p>`;
+        }
+
+        document.getElementById('transcript-toggle').addEventListener('click', () => {
+            const body = document.getElementById('transcript');
+            const header = document.getElementById('transcript-toggle');
+            body.style.display = body.style.display === 'none' ? 'block' : 'none';
+            header.classList.toggle('open', body.style.display !== 'none');
+        });
+
+        const actionList = document.getElementById('action-items');
+        if (data.analysis.action_items.length) {
+            for (const item of data.analysis.action_items) {
+                actionList.innerHTML += `<li>${item.assignee}: ${item.description}${item.deadline ? ` (due ${item.deadline})` : ''}</li>`;
+            }
+        } else {
+            actionList.innerHTML = '<li style="color: var(--text-muted);">No action items extracted</li>';
+        }
+
+        const eventList = document.getElementById('calendar-events');
+        if (data.analysis.calendar_events.length) {
+            for (const event of data.analysis.calendar_events) {
+                eventList.innerHTML += `<li>${event.title} — ${event.date} at ${event.time}${event.duration_minutes ? ` (${event.duration_minutes} min)` : ''}</li>`;
+            }
+        } else {
+            eventList.innerHTML = '<li style="color: var(--text-muted);">No calendar events extracted</li>';
+        }
+
+        document.getElementById('review-cta-card').style.display = 'block';
+        document.getElementById('results-content').style.display = 'block';
+    } catch (err) {
+        document.getElementById('error').textContent = err.message;
+        document.getElementById('error').style.display = 'flex';
+    }
+}
+
+loadResult();
+</script>
+{% endblock %}
