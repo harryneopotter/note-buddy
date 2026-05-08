@@ -1,0 +1,174 @@
+{
+  "parse_success_rate": 1.0,
+  "summary_similarity": 0.406,
+  "action_precision": 0.933,
+  "action_recall": 1.0,
+  "action_f1": 0.966,
+  "action_description_match": 0.774,
+  "assignee_accuracy": 1.0,
+  "deadline_accuracy": 0.8,
+  "num_entries": 5,
+  "prompt": "karaka",
+  "entries": [
+    {
+      "id": "eval-001",
+      "parse_success": true,
+      "summary_score": 0.667,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "raw_output": "{\"summary\": \"Speaker B agreed to send the Q3 report by Thursday.\", \"action_items\": [{\"description\": \"Send the Q3 report\", \"assignee\": \"Speaker B\", \"deadline\": \"THIS_THURSDAY\"}], \"calendar_events\": []}",
+      "actions": [
+        {
+          "expected_desc": "Send Q3 report",
+          "desc_match": 0.75,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Send the Q3 report",
+            "assignee": "Speaker B",
+            "deadline": "THIS_THURSDAY"
+          }
+        }
+      ]
+    },
+    {
+      "id": "eval-002",
+      "parse_success": true,
+      "summary_score": 0.571,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "raw_output": "{\"summary\": \"The team needs to finalize the login page, schedule the sprint review, and distribute design specifications.\", \"action_items\": [{\"description\": \"Ship the login page\", \"assignee\": \"Speaker B\", \"deadline\": \"THIS_FRIDAY\"}, {\"description\": \"Email the design specs to the team\", \"assignee\": \"Speaker B\", \"deadline\": \"TOMORROW\"}], \"calendar_events\": [{\"title\": \"Sprint Review\", \"date\": \"NEXT_MONDAY\", \"time\": \"14:00\", \"duration_minutes\": 60}]}",
+      "actions": [
+        {
+          "expected_desc": "Ship the login page",
+          "desc_match": 1.0,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Ship the login page",
+            "assignee": "Speaker B",
+            "deadline": "THIS_FRIDAY"
+          }
+        },
+        {
+          "expected_desc": "Email the design specs to the team",
+          "desc_match": 1.0,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Email the design specs to the team",
+            "assignee": "Speaker B",
+            "deadline": "TOMORROW"
+          }
+        }
+      ]
+    },
+    {
+      "id": "eval-003",
+      "parse_success": true,
+      "summary_score": 0.25,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "raw_output": "{\"summary\": \"The team needs to finalize the new pricing page for the client, requiring asset files from the design team first.\", \"action_items\": [{\"description\": \"Send the asset files to Speaker B\", \"assignee\": \"Speaker A\", \"deadline\": \"TOMORROW\"}, {\"description\": \"Complete the new pricing page\", \"assignee\": \"Speaker B\", \"deadline\": \"NEXT_WEDNESDAY\"}], \"calendar_events\": []}",
+      "actions": [
+        {
+          "expected_desc": "Request assets from the design team",
+          "desc_match": 0.143,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Send the asset files to Speaker B",
+            "assignee": "Speaker A",
+            "deadline": "TOMORROW"
+          }
+        },
+        {
+          "expected_desc": "Build the pricing page",
+          "desc_match": 0.6,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Complete the new pricing page",
+            "assignee": "Speaker B",
+            "deadline": "NEXT_WEDNESDAY"
+          }
+        }
+      ]
+    },
+    {
+      "id": "eval-004",
+      "parse_success": true,
+      "summary_score": 0.13,
+      "action_precision": 0.667,
+      "action_recall": 1.0,
+      "raw_output": "{\"summary\": \"The deployment date has been rescheduled to Monday at 10am. Speaker B needs to finalize the release notes by Thursday, which Speaker A will then review.\", \"action_items\": [{\"description\": \"Update the calendar invite for the deployment\", \"assignee\": \"Speaker A\", \"deadline\": \"NEXT_MONDAY\"}, {\"description\": \"Finalize the release notes\", \"assignee\": \"Speaker B\", \"deadline\": \"THIS_THURSDAY\"}, {\"description\": \"Review the finalized release notes\", \"assignee\": \"Speaker A\", \"deadline\": \"THIS_THURSDAY\"}], \"calendar_events\": [{\"title\": \"Deployment\", \"date\": \"NEXT_MONDAY\", \"time\": \"10:00\", \"duration_minutes\": null}]}",
+      "actions": [
+        {
+          "expected_desc": "Update the calendar invite",
+          "desc_match": 0.667,
+          "assignee_ok": true,
+          "deadline_ok": false,
+          "predicted": {
+            "description": "Update the calendar invite for the deployment",
+            "assignee": "Speaker A",
+            "deadline": "NEXT_MONDAY"
+          }
+        },
+        {
+          "expected_desc": "Finalize the release notes",
+          "desc_match": 1.0,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Finalize the release notes",
+            "assignee": "Speaker B",
+            "deadline": "THIS_THURSDAY"
+          }
+        }
+      ]
+    },
+    {
+      "id": "eval-005",
+      "parse_success": true,
+      "summary_score": 0.412,
+      "action_precision": 1.0,
+      "action_recall": 1.0,
+      "raw_output": "{\"summary\": \"Wrap-up call detailing agreement drafting, Q2 number review, and scheduling a follow-up meeting.\", \"action_items\": [{\"description\": \"Draft the partnership agreement\", \"assignee\": \"Speaker A\", \"deadline\": \"TOMORROW\"}, {\"description\": \"Review Q2 numbers and present them at the all-hands\", \"assignee\": \"Speaker B\", \"deadline\": \"THIS_FRIDAY\"}, {\"description\": \"Send the follow-up meeting invite\", \"assignee\": \"Speaker B\", \"deadline\": \"IN_2_WEEKS\"}], \"calendar_events\": [{\"title\": \"Follow-up Meeting\", \"date\": \"IN_2_WEEKS\", \"time\": null, \"duration_minutes\": null}]}",
+      "actions": [
+        {
+          "expected_desc": "Draft the partnership agreement",
+          "desc_match": 1.0,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Draft the partnership agreement",
+            "assignee": "Speaker A",
+            "deadline": "TOMORROW"
+          }
+        },
+        {
+          "expected_desc": "Review Q2 numbers and present at all-hands",
+          "desc_match": 0.778,
+          "assignee_ok": true,
+          "deadline_ok": true,
+          "predicted": {
+            "description": "Review Q2 numbers and present them at the all-hands",
+            "assignee": "Speaker B",
+            "deadline": "THIS_FRIDAY"
+          }
+        },
+        {
+          "expected_desc": "Send follow-up meeting invite",
+          "desc_match": 0.8,
+          "assignee_ok": true,
+          "deadline_ok": false,
+          "predicted": {
+            "description": "Send the follow-up meeting invite",
+            "assignee": "Speaker B",
+            "deadline": "IN_2_WEEKS"
+          }
+        }
+      ]
+    }
+  ]
+}

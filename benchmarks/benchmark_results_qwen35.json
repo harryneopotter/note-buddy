@@ -1,0 +1,59 @@
+{
+  "parse_success_rate": 0.0,
+  "summary_similarity": 0.0,
+  "action_precision": 0.0,
+  "action_recall": 0.0,
+  "action_f1": 0.0,
+  "action_description_match": 0.0,
+  "assignee_accuracy": 0.0,
+  "deadline_accuracy": 0.0,
+  "num_entries": 5,
+  "backend": "llama_cpp",
+  "entries": [
+    {
+      "id": "eval-001",
+      "parse_success": false,
+      "summary_score": 0.0,
+      "action_precision": 0.0,
+      "action_recall": 0.0,
+      "raw_output": "",
+      "actions": []
+    },
+    {
+      "id": "eval-002",
+      "parse_success": false,
+      "summary_score": 0.0,
+      "action_precision": 0.0,
+      "action_recall": 0.0,
+      "raw_output": "",
+      "actions": []
+    },
+    {
+      "id": "eval-003",
+      "parse_success": false,
+      "summary_score": 0.0,
+      "action_precision": 0.0,
+      "action_recall": 0.0,
+      "raw_output": "",
+      "actions": []
+    },
+    {
+      "id": "eval-004",
+      "parse_success": false,
+      "summary_score": 0.0,
+      "action_precision": 0.0,
+      "action_recall": 0.0,
+      "raw_output": "",
+      "actions": []
+    },
+    {
+      "id": "eval-005",
+      "parse_success": false,
+      "summary_score": 0.0,
+      "action_precision": 0.0,
+      "action_recall": 0.0,
+      "raw_output": "",
+      "actions": []
+    }
+  ]
+}

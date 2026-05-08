@@ -1,0 +1,33 @@
+# CTAE Action Extraction Grammar
+# Constrains llama.cpp output to valid JSON matching the action extraction schema.
+# The model literally cannot produce malformed JSON when this grammar is active.
+
+root  ::= "{" ws
+          "\"summary\"" ws ":" ws string ","
+          ws "\"action_items\"" ws ":" ws "[" ws action-list ws "]" ","
+          ws "\"calendar_events\"" ws ":" ws "[" ws event-list ws "]"
+          ws "}" ws
+
+# --- Actions ---
+action-list ::= (action ("," ws action)*)?
+action     ::= "{" ws
+               "\"description\"" ws ":" ws string ","
+               ws "\"assignee\"" ws ":" ws string ","
+               ws "\"deadline\"" ws ":" ws (string | "null")
+               ws "}"
+
+# --- Calendar Events ---
+event-list ::= (event ("," ws event)*)?
+event     ::= "{" ws
+              "\"title\"" ws ":" ws string ","
+              ws "\"date\"" ws ":" ws string ","
+              ws "\"time\"" ws ":" ws (string | "null") ","
+              ws "\"duration_minutes\"" ws ":" ws (number | "null")
+              ws "}"
+
+# --- JSON Primitives ---
+string  ::= "\"" char* "\"" ws
+char    ::= [^"\\\x00-\x1F\x7F]
+          | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F])
+number  ::= ("-"? ([0-9] | [1-9] [0-9]{0,15})) ("." [0-9]+)? ([eE] [-+]? [0-9]+)?
+ws      ::= | " " | "\t" | "\n" [ \t]*

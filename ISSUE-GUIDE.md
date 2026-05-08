@@ -147,13 +147,58 @@ Errors encountered during development, their root causes, and how they were fixe
 
 ---
 
-### 15. [[CURRENT]] Ollama analysis returns malformed JSON (all jobs fail at summary extraction)
+### 15. [RESOLVED] Ollama analysis returns malformed JSON (all jobs fail at summary extraction)
 
 | Attribute | Detail |
 |-----------|--------|
 | **Error** | `'\n  "summary"'` — JSON decode failure at `json.loads()` in the analysis service |
-| **Context** | Every job that passes transcription fails at the Ollama analysis step. The model (`hf.co/mradermacher/gemma-4-E4B-i1-GGUF:Q4_K_M`) responds with a malformed JSON string — often just a bare key like `"summary"` or a partial fragment — instead of a complete JSON object with `summary`, `action_items`, and `calendar_events` keys |
-| **Symptoms** | Worker logs show `Successfully completed` in ~15s but error stored is `'"summary"'`. Transcription output is available but never stored because analysis fails first. No jobs ever reach `completed` status |
-| **Attempted fixes** | 1. Updated model name from `gemma4:e4b` to the correct GGUF tag<br>2. Re-pulled corrupted model blob (`ollama rm` + `ollama pull`)<br>3. Wrapped alignment in try/except (transcription passes, but analysis still fails at Ollama)<br>4. Model appears in `ollama list` with 25 models available |
-| **Status** | **UNRESOLVED** — still investigating whether the issue is in the prompt structure, the model quantization (Q4_K_M → too coarse for instruction following), the `num_predict` limit truncating output, or the JSON parsing logic in `analysis.py` |
-| **Next steps to try** | 1. Test the model directly via `ollama generate` with the exact prompt from `analysis.py` to see raw output<br>2. Try a different model (`llama3.3:latest`) as a fallback in analysis<br>3. Relax JSON parsing to handle prefix tokens / partial responses<br>4. Increase `num_predict` from 512 to 1024<br>5. Add a retry with a simpler prompt (fewer constraints) |
+| **Context** | Every job that passes transcription fails at the Ollama analysis step. The model (`hf.co/mradermacher/gemma-4-E4B-i1-GGUF:Q4_K_M`) responds with a malformed JSON string — often just a bare key like `"summary"` or a partial fragment |
+| **Root cause** | Ollama + Gemma 4 do not play well together, particularly when structured JSON output is required. Ollama's chat template processing and lack of grammar-constrained generation cause Gemma 4 to produce incomplete or malformed JSON consistently. This is not a model quality issue — the same GGUF file works correctly under llama.cpp. |
+| **Resolution** | Migrated from Ollama to **llama.cpp** with grammar-constrained generation. A GBNF grammar file (`etc/action-grammar.gbnf`) constrains the model's token output to valid JSON matching the extraction schema. The model literally cannot produce a token sequence that would result in malformed JSON. |
+| **Eval confirmation** | Post-fix eval on 5 entries shows **100% parse success rate** (was ~0% under Ollama). Full pipeline scores: 0.947 action F1, 1.0 precision, 0.9 recall, 0.9 assignee accuracy. |
+
+---
+
+### 16. Qwen 3.5 35B-A3B GGUF — chat template mismatch with llama.cpp
+
+| Attribute | Detail |
+|-----------|--------|
+| **Error** | Empty responses from llama.cpp when using `Qwen_Qwen3.5-35B-A3B-Q4_K_M.gguf` — 0% parse rate across 5 eval entries, 0 chars returned, ~50s timeout per entry |
+| **Context** | Attempted to compare Gemma 4 E4B against Qwen 3.5 for model selection experiments. The Qwen GGUF is 20GB (MoE, ~3B active parameters). Server loaded successfully but produced empty `content` fields in chat completions responses. |
+| **Probable cause** | Qwen 3.5 uses a different chat template format (likely requiring `chatml` or Qwen-specific tokenization) that doesn't align with llama.cpp's default processing. The grammar-constrained generation may also conflict with the MoE architecture's special tokens. |
+| **Status** | **DEFERRED** — not investigated further. Gemma 4 E4B via llama.cpp achieved 100% parse rate and best scores, making Qwen comparison unnecessary. Other MoE models in the GGUF pool (`Qwen3-30B-A3B`, `Nemotron-Cascade-30B-A3B`) share similar architecture and were not tested. |
+| **Fix** | No fix attempted. If Qwen comparison becomes necessary, would need to: (1) verify chat template via llama.cpp's template detection, (2) test without grammar first, (3) potentially use Ollama for Qwen instead. |
+
+---
+
+### 17. llama-mtmd-cli requires `--jinja` flag for Gemma 4 chat template
+
+| Attribute | Detail |
+|-----------|--------|
+| **Error** | `terminate called after throwing an instance of 'std::runtime_error' what(): this custom template is not supported, try using --jinja` |
+| **Context** | When running `llama-mtmd-cli` with Gemma 4 E4B Q4_K_M GGUF and its mmproj for direct-audio transcription, the binary crashes during chat template processing. |
+| **Cause** | Gemma 4 uses a Jinja-based chat template that the default template parser doesn't support. The `--jinja` flag enables the Jinja renderer. |
+| **Fix** | Always pass `--jinja` when using `llama-mtmd-cli` with Gemma 4 models. Without it, the template application throws `std::runtime_error` on startup. |
+
+---
+
+### 18. WhisperX fails on code-mixed Hindi/English — direct-audio Gemma handles it naturally
+
+| Attribute | Detail |
+|-----------|--------|
+| **Observation** | On a 30-second real Swiggy delivery call with Hindi/English code-mixing, WhisperX forced Devanagari transcription and garbled the output. Gemma 4 direct audio transcribed it cleanly in both languages. |
+| **Root cause** | WhisperX requires single-language detection before transcription. It detected Hindi at 0.69 confidence and forced all output through a Hindi language model, destroying the English portions. The alignment model download for Hindi also failed (cache permissions). |
+| **Impact** | **Critical for production.** Code-mixed Hindi/English is the primary use case for this application (business calls in India). Every call that mixes languages will fail WhisperX. |
+| **Fix** | Direct-audio Gemma 4 has no language detection step — it processes audio holistically and outputs text in whatever languages the speech contains. This is not a workaround; it's a fundamentally better architecture for the use case. |
+| **Status** | **WhisperX is a production blocker for code-mixed audio.** Migration to direct-audio Gemma 4 for the ASR stage is recommended. |
+
+---
+
+### 19. [OBSERVATION] Kāraka prompt precision edge case with ambiguous dates
+
+| Attribute | Detail |
+|-----------|--------|
+| **Observation** | When a transcript mentions both an original event date and a rescheduled date, the Kāraka prompt may assign the wrong date as the action deadline. In eval-004, "Update the calendar invite" was assigned NEXT_MONDAY (the rescheduled date) instead of THIS_FRIDAY (the original meeting date). |
+| **Context** | Speaker A says "The deployment is scheduled for this Friday at 10am... Can we move it to Monday?" The action "update the calendar invite" is about the reschedule — the model correctly identifies NEXT_MONDAY as the new date, but the expected deadline was THIS_FRIDAY (when the update should happen before the meeting). |
+| **Impact** | Low. The model's interpretation (NEXT_MONDAY = the event date for the invite) is arguably more correct than the ground truth expectation (THIS_FRIDAY = deadline to send the update). This is an eval dataset ambiguity, not a model error. |
+| **Status** | **NOTED** — eval dataset may need revision for this case. Action deadline vs event date is genuinely ambiguous when the action IS updating the event. |

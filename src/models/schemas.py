@@ -167,3 +167,79 @@ class IntegrationResponse(BaseModel):
     success: bool
     message: str
     external_ids: Optional[list[str]] = None
+
+
+# ---- Pipeline Stage Schemas ----
+
+class StageStatus(str, Enum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCESS = "success"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class StageRun(BaseModel):
+    id: str
+    job_id: str
+    stage_name: str
+    status: StageStatus
+    model_version: Optional[str] = None
+    prompt_id: Optional[str] = None
+    prompt_content: Optional[str] = None
+    started_at: Optional[str] = None
+    completed_at: Optional[str] = None
+    duration_ms: Optional[int] = None
+    output_hash: Optional[str] = None
+    error_message: Optional[str] = None
+
+
+class Participant(BaseModel):
+    id: str
+    job_id: str
+    speaker_label: str
+    resolved_name: Optional[str] = None
+    confidence: Optional[float] = None
+    method: Optional[str] = None  # "diarization_only", "llm_inferred", "hybrid"
+
+
+class StageIngestOutput(BaseModel):
+    audio_path: str
+    duration_sec: float
+    format: str
+    size_mb: float
+    rms: float
+
+
+class StageAsrOutput(BaseModel):
+    segments: list[TranscriptSegment]
+    language: str
+    model_used: str
+
+
+class StageSpeakerOutput(BaseModel):
+    segments: list[TranscriptSegment]
+    full_text: dict[str, str]
+
+
+class StageInsightOutput(BaseModel):
+    summary: str
+
+
+class StageActionOutput(BaseModel):
+    action_items: list[ActionItem]
+    calendar_events: list[CalendarEvent]
+    raw_llm_output: str
+
+
+class StageNormalizedOutput(BaseModel):
+    action_items: list[ActionItem]
+    calendar_events: list[CalendarEvent]
+    normalization_log: list[str]
+
+
+class StageValidatedOutput(BaseModel):
+    action_items: list[ActionItem]
+    calendar_events: list[CalendarEvent]
+    validation_flags: list[str]
+    confidence: float

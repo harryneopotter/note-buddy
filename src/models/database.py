@@ -91,6 +91,42 @@ def init_db(db_path: Optional[str] = None) -> None:
     """)
 
     conn.commit()
+
+    # Pipeline runs table for stage metadata
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS pipeline_runs (
+            id TEXT PRIMARY KEY,
+            job_id TEXT NOT NULL,
+            stage_name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            model_version TEXT,
+            prompt_id TEXT,
+            prompt_content TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            duration_ms INTEGER,
+            output_hash TEXT,
+            error_message TEXT,
+            FOREIGN KEY (job_id) REFERENCES jobs(id)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pipeline_runs_job ON pipeline_runs(job_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pipeline_runs_stage ON pipeline_runs(stage_name)")
+
+    # Participants table for speaker resolution
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS participants (
+            id TEXT PRIMARY KEY,
+            job_id TEXT NOT NULL,
+            speaker_label TEXT NOT NULL,
+            resolved_name TEXT,
+            confidence REAL,
+            method TEXT,
+            FOREIGN KEY (job_id) REFERENCES jobs(id)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_participants_job ON participants(job_id)")
+
     conn.close()
 
 
@@ -358,6 +394,83 @@ def delete_rule(rule_id: str, db_path: Optional[str] = None) -> bool:
     deleted = conn.total_changes > 0
     conn.close()
     return deleted
+
+
+# ---- Pipeline Run CRUD ----
+
+def create_pipeline_run(job_id: str, stage_name: str, db_path: Optional[str] = None) -> str:
+    run_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    conn = get_connection() if db_path is None else _connect(db_path)
+    conn.execute(
+        "INSERT INTO pipeline_runs (id, job_id, stage_name, status, started_at) VALUES (?, ?, ?, 'running', ?)",
+        (run_id, job_id, stage_name, now),
+    )
+    conn.commit()
+    conn.close()
+    return run_id
+
+
+def complete_pipeline_run(run_id: str, status: str, duration_ms: int, output_hash: Optional[str] = None, error_message: Optional[str] = None, model_version: Optional[str] = None, prompt_content: Optional[str] = None, db_path: Optional[str] = None) -> None:
+    now = datetime.now(timezone.utc).isoformat()
+    conn = get_connection() if db_path is None else _connect(db_path)
+    conn.execute(
+        """UPDATE pipeline_runs SET status = ?, completed_at = ?, duration_ms = ?,
+           output_hash = ?, error_message = ?, model_version = ?, prompt_content = ?
+           WHERE id = ?""",
+        (status, now, duration_ms, output_hash, error_message, model_version, prompt_content, run_id),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_pipeline_runs(job_id: str, db_path: Optional[str] = None) -> list[dict]:
+    conn = get_connection() if db_path is None else _connect(db_path)
+    cursor = conn.execute("SELECT * FROM pipeline_runs WHERE job_id = ? ORDER BY started_at", (job_id,))
+    rows = cursor.fetchall()
+    conn.close()
+    return [{key: row[key] for key in row.keys()} for row in rows]
+
+
+def get_pipeline_run(job_id: str, stage_name: str, db_path: Optional[str] = None) -> Optional[dict]:
+    conn = get_connection() if db_path is None else _connect(db_path)
+    cursor = conn.execute(
+        "SELECT * FROM pipeline_runs WHERE job_id = ? AND stage_name = ? ORDER BY started_at DESC LIMIT 1",
+        (job_id, stage_name),
+    )
+    row = cursor.fetchone()
+    conn.close()
+    if row:
+        return {key: row[key] for key in row.keys()}
+    return None
+
+
+# ---- Participant CRUD ----
+
+def create_participant(job_id: str, speaker_label: str, resolved_name: Optional[str] = None, confidence: Optional[float] = None, method: Optional[str] = None, db_path: Optional[str] = None) -> dict:
+    pid = str(uuid.uuid4())
+    conn = get_connection() if db_path is None else _connect(db_path)
+    conn.execute(
+        "INSERT INTO participants (id, job_id, speaker_label, resolved_name, confidence, method) VALUES (?, ?, ?, ?, ?, ?)",
+        (pid, job_id, speaker_label, resolved_name, confidence, method),
+    )
+    conn.commit()
+    conn.close()
+    return {"id": pid, "speaker_label": speaker_label, "resolved_name": resolved_name}
+
+
+def get_participants(job_id: str, db_path: Optional[str] = None) -> list[dict]:
+    conn = get_connection() if db_path is None else _connect(db_path)
+    cursor = conn.execute("SELECT * FROM participants WHERE job_id = ?", (job_id,))
+    rows = cursor.fetchall()
+    conn.close()
+    return [{key: row[key] for key in row.keys()} for row in rows]
+
+
+def _connect(db_path: str) -> sqlite3.Connection:
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def extract_and_store_actions(job_id: str, analysis_json: str, db_path: Optional[str] = None) -> list[dict]:
